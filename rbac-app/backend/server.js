@@ -6,7 +6,7 @@ const { fail, detail } = require("./utils/http");
 
 for (const name of ["MONGODB_URI", "JWT_SECRET"]) {
   if (!process.env[name]) {
-    console.error(`Thiếu biến môi trường ${name}. Xem .env.example.`);
+    console.error(`Thiếu biến môi trường ${name}. Xem README.`);
     process.exit(1);
   }
 }

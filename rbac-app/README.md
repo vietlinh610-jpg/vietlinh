@@ -52,14 +52,17 @@ cd vietlinh/rbac-app
 
 ### 3. Cấu hình Backend
 
-Tạo file `backend/.env` từ file mẫu:
+Tạo file `backend/.env` với nội dung như sau, rồi thay các giá trị `<...>`:
 
-```bash
-cd backend
-cp .env.example .env          # Windows CMD: copy .env.example .env
+```env
+PORT=3001
+MONGODB_URI=<chuỗi kết nối MongoDB>
+JWT_SECRET=<chuỗi ngẫu nhiên dài>
+ACCESS_TOKEN_TTL=3600
+CORS_ORIGINS=http://127.0.0.1:5500,http://localhost:5500
 ```
 
-Mở `backend/.env` và điền các biến sau:
+Ý nghĩa các biến:
 
 | Biến | Bắt buộc | Ý nghĩa |
 |---|---|---|
@@ -76,6 +79,7 @@ Mở `backend/.env` và điền các biến sau:
 ### 4. Cài thư viện, tạo dữ liệu mẫu, chạy Backend
 
 ```bash
+cd backend
 npm install
 npm run seed        # XÓA toàn bộ dữ liệu cũ của 3 collection rồi tạo lại dữ liệu mẫu
 npm run dev         # chạy và tự khởi động lại khi sửa code (hoặc: npm start)
@@ -177,7 +181,6 @@ npx newman run postman/RBAC.postman_collection.json \
 rbac-app/
 ├── index.html              Chuyển hướng tới frontend/
 ├── backend/
-│   ├── .env.example        Danh sách biến môi trường (không có giá trị thật)
 │   ├── server.js           Khởi tạo app, CORS, routes, xử lý lỗi, /healthz
 │   ├── seed.js             Xóa và tạo lại dữ liệu mẫu
 │   ├── seed-data.js        Dữ liệu mẫu: quyền, vai trò, người dùng
