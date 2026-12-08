@@ -28,6 +28,9 @@ app.use(
 
 app.use(express.json({ limit: "100kb" }));
 
+app.get("/", (req, res) =>
+  res.json({ name: "RBAC API", version: "v1", baseUrl: "/api/v1", health: "/healthz" })
+);
 app.get("/healthz", (req, res) => res.json({ status: "ok" }));
 
 app.use("/api/v1", require("./routes/auth"));
