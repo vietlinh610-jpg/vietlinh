@@ -52,7 +52,7 @@ cd vietlinh/rbac-app
 
 ### 3. Cấu hình Backend
 
-Tạo file `backend/.env` với nội dung như sau, rồi thay các giá trị `<...>`:
+Tạo file `backend/.env` bằng cách sao chép file mẫu `backend/.env.example` (`cp .env.example .env`; Windows CMD: `copy .env.example .env`), hoặc tự tạo với nội dung như sau, rồi thay các giá trị `<...>`:
 
 ```env
 PORT=3001
@@ -181,6 +181,7 @@ npx newman run postman/RBAC.postman_collection.json \
 rbac-app/
 ├── index.html              Chuyển hướng tới frontend/
 ├── backend/
+│   ├── .env.example        Mẫu biến môi trường (không có giá trị thật)
 │   ├── server.js           Khởi tạo app, CORS, routes, xử lý lỗi, /healthz
 │   ├── seed.js             Xóa và tạo lại dữ liệu mẫu
 │   ├── seed-data.js        Dữ liệu mẫu: quyền, vai trò, người dùng
