@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 
-// Gửi lỗi theo định dạng thống nhất { error: { code, message, details? } }
 function fail(res, status, code, message, details) {
   const error = { code, message };
   if (details && details.length) error.details = details;
@@ -9,20 +8,17 @@ function fail(res, status, code, message, details) {
 
 const detail = (field, issue, message) => ({ field, issue, message });
 
-// Lỗi cho các trường không nằm trong allow-list (chống mass assignment)
 function notAllowedFields(body, allowed) {
   return Object.keys(body || {})
     .filter((k) => !allowed.includes(k))
     .map((k) => detail(k, "FIELD_NOT_ALLOWED", `Trường '${k}' không được phép gửi lên endpoint này.`));
 }
 
-// Body phải là một object JSON (không phải mảng, chuỗi, số…)
 const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 const isObjectId = (id) =>
   typeof id === "string" && mongoose.isValidObjectId(id) && String(new mongoose.Types.ObjectId(id)) === id;
 
-// Chuyển lỗi validate của Mongoose thành mảng details
 function validationDetails(err) {
   if (!err || !err.errors) return [];
   return Object.values(err.errors).map((e) =>
@@ -30,7 +26,6 @@ function validationDetails(err) {
   );
 }
 
-// Đọc và kiểm tra page/limit
 function parsePaging(query, details) {
   const page = query.page === undefined ? 1 : Number(query.page);
   const limit = query.limit === undefined ? 10 : Number(query.limit);
@@ -40,7 +35,6 @@ function parsePaging(query, details) {
   return { page, limit };
 }
 
-// sort=-createdAt,fullName -> { createdAt: -1, fullName: 1 }
 function parseSort(raw, allowed, details) {
   const sort = {};
   for (const part of String(raw).split(",").map((s) => s.trim()).filter(Boolean)) {
@@ -54,7 +48,6 @@ function parseSort(raw, allowed, details) {
   return sort;
 }
 
-// Thoát ký tự đặc biệt trước khi đưa từ khóa vào $regex
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const pageMeta = (page, limit, totalItems) => ({
@@ -64,7 +57,6 @@ const pageMeta = (page, limit, totalItems) => ({
   totalPages: Math.max(1, Math.ceil(totalItems / limit)),
 });
 
-// ---- Biểu diễn tài nguyên: CHỈ chọn trường được phép trả ra ----
 const roleSummary = (r) => ({ id: String(r._id), code: r.code, name: r.name });
 
 function userView(u) {

@@ -15,13 +15,12 @@ const { PERMISSIONS, ROLES, USERS } = require("./seed-data");
 
   await mongoose.connect(process.env.MONGODB_URI);
   await Promise.all([Permission.deleteMany({}), Role.deleteMany({}), User.deleteMany({})]);
-  await Promise.all([Permission.init(), Role.init(), User.init()]); // tạo unique index
+  await Promise.all([Permission.init(), Role.init(), User.init()]);
 
   await Permission.insertMany(PERMISSIONS);
   const roles = await Role.insertMany(ROLES);
   const roleId = Object.fromEntries(roles.map((r) => [r.code, r._id]));
 
-  // Tạo theo thứ tự NGƯỢC để người đầu mảng có createdAt mới nhất -> đứng đầu danh sách (sort -createdAt)
   for (const u of [...USERS].reverse()) {
     await User.create({
       email: u.email.replace(/[<>]/g, "").toLowerCase(),
@@ -30,7 +29,7 @@ const { PERMISSIONS, ROLES, USERS } = require("./seed-data");
       passwordHash: await bcrypt.hash(u.password, 10),
       roles: u.roles.map((code) => roleId[code]),
     });
-    await new Promise((r) => setTimeout(r, 5)); // đảm bảo createdAt khác nhau
+    await new Promise((r) => setTimeout(r, 5));
   }
 
   console.log(`Đã tạo ${PERMISSIONS.length} quyền, ${roles.length} vai trò, ${USERS.length} người dùng.`);

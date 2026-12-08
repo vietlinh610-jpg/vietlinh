@@ -15,7 +15,6 @@ const PERMISSIONS = [
   ["permissions:read", "Xem danh mục quyền"],
 ].map(([code, description]) => ({ code, resource: code.split(":")[0], action: code.split(":")[1], description }));
 
-// Ma trận quyền mục II.1.5
 const ROLES = [
   {
     code: "super-admin",
@@ -48,12 +47,10 @@ const ROLES = [
   },
 ];
 
-// Thứ tự trong mảng = thứ tự hiển thị trên trang Người dùng (sắp xếp mặc định -createdAt)
 const USERS = [
   { email: "20235364@sis.hust.edu.vn", fullName: "Trần Viết Linh", phone: "+84912345677", password: P, roles: ["super-admin"] },
   { email: "2023aaaa@sis.hust.edu.vn", fullName: "User A", phone: "+84912345678", password: P, roles: ["user-manager"] },
   { email: "2023bbbb@sis.hust.edu.vn", fullName: "User B", phone: "+84912345679", password: P, roles: ["auditor"] },
-  // 3. Các bạn ngồi xung quanh – member (1 bạn có thêm vai trò tự tạo tro-giang)
   { email: "2023cccc@sis.hust.edu.vn", fullName: "User C", phone: "+84912345680", password: P, roles: ["member", "tro-giang"] },
   { email: "2023dddd@sis.hust.edu.vn", fullName: "User D", phone: "+84912345681", password: P, roles: ["member"] },
   { email: "2023eeee@sis.hust.edu.vn", fullName: "User E", phone: "+84912345682", password: P, roles: ["member"] },

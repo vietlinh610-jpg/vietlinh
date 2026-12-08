@@ -25,10 +25,8 @@ router.use(authenticate);
 
 const badBody = (res) => fail(res, 400, "VALIDATION_ERROR", "Body phải là một đối tượng JSON.");
 
-// Số người dùng (chưa bị xóa) đang mang role
 const countUsers = (roleId) => User.countDocuments({ roles: roleId, status: { $ne: "deleted" } });
 
-// Kiểm tra mảng mã quyền: đúng kiểu và tồn tại trong danh mục
 async function checkPermissionList(perms) {
   if (!Array.isArray(perms) || !perms.every((p) => typeof p === "string"))
     return {
@@ -50,7 +48,6 @@ async function checkPermissionList(perms) {
 }
 const sendCheck = (res, c) => fail(res, c.status, c.code, c.message, c.details);
 
-// R1. GET /roles
 router.get("/", requirePermission("roles:read"), async (req, res) => {
   const q = req.query;
   const details = [];
@@ -72,7 +69,6 @@ router.get("/", requirePermission("roles:read"), async (req, res) => {
   res.json({ data: roles.map((r, i) => roleView(r, counts[i])), meta: pageMeta(page, limit, totalItems) });
 });
 
-// R2. POST /roles
 router.post("/", requirePermission("roles:create"), async (req, res) => {
   if (!isPlainObject(req.body)) return badBody(res);
   const body = req.body;
@@ -93,7 +89,6 @@ router.post("/", requirePermission("roles:create"), async (req, res) => {
   const check = await checkPermissionList(perms);
   if (check) return sendCheck(res, check);
 
-  // Chống leo thang: chỉ được cấp cho vai trò những quyền mình có (BR-02)
   const missing = missingPermissions(perms, req.permissions);
   if (missing.length)
     return fail(res, 403, "PRIVILEGE_ESCALATION", `Không thể cấp quyền bạn không có: ${missing.join(", ")}.`);
@@ -105,12 +100,10 @@ router.post("/", requirePermission("roles:create"), async (req, res) => {
   res.status(201).location(`${req.baseUrl}/${draft._id}`).json(roleView(draft, 0));
 });
 
-// R3. GET /roles/:roleId
 router.get("/:roleId", requirePermission("roles:read"), loadRole, async (req, res) => {
   res.json(roleView(req.role, await countUsers(req.role._id)));
 });
 
-// R4. PATCH /roles/:roleId – chỉ name, description
 router.patch("/:roleId", requirePermission("roles:update"), loadRole, async (req, res) => {
   if (!isPlainObject(req.body)) return badBody(res);
   const details = notAllowedFields(req.body, ["name", "description"]);
@@ -131,7 +124,6 @@ router.patch("/:roleId", requirePermission("roles:update"), loadRole, async (req
   res.json(roleView(role, await countUsers(role._id)));
 });
 
-// R5. DELETE /roles/:roleId
 router.delete("/:roleId", requirePermission("roles:delete"), loadRole, async (req, res) => {
   if (req.role.isSystem) return fail(res, 409, "SYSTEM_ROLE_PROTECTED", "Không thể xóa vai trò hệ thống.");
   const inUse = await countUsers(req.role._id);
@@ -141,13 +133,11 @@ router.delete("/:roleId", requirePermission("roles:delete"), loadRole, async (re
   res.status(204).end();
 });
 
-// RP1. GET /roles/:roleId/permissions
 router.get("/:roleId/permissions", requirePermission("roles:read"), loadRole, async (req, res) => {
   const perms = await Permission.find({ code: { $in: req.role.permissions } }).sort({ resource: 1, code: 1 });
   res.json({ data: perms.map(permissionView), meta: { totalItems: perms.length } });
 });
 
-// RP2. PUT /roles/:roleId/permissions – thay toàn bộ bộ quyền
 router.put("/:roleId/permissions", requirePermission("roles:update"), loadRole, async (req, res) => {
   const role = req.role;
   if (role.isSystem) return fail(res, 409, "SYSTEM_ROLE_PROTECTED", "Không thể đổi bộ quyền của vai trò hệ thống.");
@@ -160,7 +150,6 @@ router.put("/:roleId/permissions", requirePermission("roles:update"), loadRole, 
   const check = await checkPermissionList(next);
   if (check) return sendCheck(res, check);
 
-  // Chống leo thang trên phần thay đổi: quyền thêm vào và quyền bị bớt đi đều phải là quyền mình có
   const current = new Set(role.permissions);
   const wanted = new Set(next);
   const changed = [...[...wanted].filter((p) => !current.has(p)), ...[...current].filter((p) => !wanted.has(p))];
@@ -173,7 +162,6 @@ router.put("/:roleId/permissions", requirePermission("roles:update"), loadRole, 
   res.json(roleView(role, await countUsers(role._id)));
 });
 
-// Mở rộng: GET /roles/:roleId/users – người dùng đang mang vai trò
 router.get("/:roleId/users", requirePermission("roles:read", "users:read"), loadRole, async (req, res) => {
   const details = [];
   const { page, limit } = parsePaging(req.query, details);

@@ -3,10 +3,8 @@ const User = require("../models/User");
 
 const SUPER_ADMIN_CODE = "super-admin";
 
-// Những quyền trong danh sách mà người gọi KHÔNG có (dùng chống leo thang đặc quyền – BR-02)
 const missingPermissions = (codes, myPermissions) => [...new Set(codes)].filter((c) => !myPermissions.has(c));
 
-// user có phải super-admin active cuối cùng không (BR-04)
 async function isLastSuperAdmin(user) {
   if (user.status !== "active") return false;
   const sa = await Role.findOne({ code: SUPER_ADMIN_CODE });

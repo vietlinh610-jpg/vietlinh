@@ -5,7 +5,7 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
       required: [true, "Email không được để trống"],
-      unique: true, // BR-01: duy nhất kể cả tài khoản đã xóa mềm
+      unique: true,
       trim: true,
       lowercase: true,
       match: [/^\S+@\S+\.\S+$/, "Email không đúng định dạng"],
@@ -22,9 +22,9 @@ const userSchema = new mongoose.Schema(
       default: null,
       match: [/^\+[1-9]\d{7,14}$/, "Số điện thoại theo định dạng E.164, ví dụ +84912345678"],
     },
-    passwordHash: { type: String, required: true, select: false }, // không bao giờ trả ra ngoài
+    passwordHash: { type: String, required: true, select: false },
     status: { type: String, enum: ["active", "locked", "deleted"], default: "active" },
-    roles: [{ type: mongoose.Schema.Types.ObjectId, ref: "Role" }], // quan hệ n:n User–Role
+    roles: [{ type: mongoose.Schema.Types.ObjectId, ref: "Role" }],
     lastLoginAt: { type: Date, default: null },
   },
   { timestamps: true }

@@ -1,4 +1,3 @@
-# Triển khai thư mục frontend/ lên GitHub Pages mỗi khi push lên main
 name: Deploy frontend to GitHub Pages
 
 on:

@@ -1,5 +1,3 @@
-# Blueprint cho Render (https://render.com) – Backend Node.js
-# Render → New → Blueprint → chọn repo này. Các biến sync:false sẽ được hỏi khi tạo.
 services:
   - type: web
     name: rbac-backend
@@ -20,4 +18,4 @@ services:
       - key: ACCESS_TOKEN_TTL
         value: "3600"
       - key: CORS_ORIGINS
-        sync: false # vd: https://<github-user>.github.io,http://127.0.0.1:5500
+        sync: false

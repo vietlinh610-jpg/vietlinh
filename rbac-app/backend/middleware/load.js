@@ -2,7 +2,6 @@ const User = require("../models/User");
 const Role = require("../models/Role");
 const { fail, isObjectId } = require("../utils/http");
 
-// Nạp user theo :userId (bỏ qua user đã xóa mềm). ID sai định dạng -> 404, không để CastError thành 500.
 async function loadUser(req, res, next) {
   const { userId } = req.params;
   const user = isObjectId(userId)
@@ -13,7 +12,6 @@ async function loadUser(req, res, next) {
   next();
 }
 
-// Nạp role theo :roleId
 async function loadRole(req, res, next) {
   const { roleId } = req.params;
   const role = isObjectId(roleId) ? await Role.findById(roleId) : null;

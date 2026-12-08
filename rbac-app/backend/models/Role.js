@@ -8,7 +8,7 @@ const roleSchema = new mongoose.Schema(
       unique: true,
       trim: true,
       match: [/^[a-z][a-z0-9-]{2,49}$/, "Mã vai trò: chữ thường, số, gạch nối; 3–50 ký tự; bắt đầu bằng chữ"],
-      immutable: true, // không đổi sau khi tạo
+      immutable: true,
     },
     name: {
       type: String,

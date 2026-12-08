@@ -21,13 +21,12 @@ const {
 } = require("../utils/http");
 
 const router = express.Router();
-router.use(authenticate); // mọi endpoint dưới đây đều cần đăng nhập
+router.use(authenticate);
 
 const PASSWORD_RE = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 const isSelf = (req) => String(req.target._id) === String(req.user._id);
 const badBody = (res) => fail(res, 400, "VALIDATION_ERROR", "Body phải là một đối tượng JSON.");
 
-// U1. GET /users – danh sách, tìm kiếm, lọc, sắp xếp, phân trang
 router.get("/", requirePermission("users:read"), async (req, res) => {
   const q = req.query;
   const details = [];
@@ -42,7 +41,7 @@ router.get("/", requirePermission("users:read"), async (req, res) => {
   if (details.length) return fail(res, 400, "INVALID_QUERY_PARAMETER", "Tham số truy vấn không hợp lệ.", details);
 
   const filter = { status: q.status || { $ne: "deleted" } };
-  if (q.roleId) filter.roles = q.roleId; // mảng chứa phần tử roleId
+  if (q.roleId) filter.roles = q.roleId;
   if (q.q) {
     const re = { $regex: escapeRegex(q.q.trim()), $options: "i" };
     filter.$or = [{ fullName: re }, { email: re }];
@@ -59,12 +58,10 @@ router.get("/", requirePermission("users:read"), async (req, res) => {
   res.json({ data: items.map(userView), meta: pageMeta(page, limit, totalItems) });
 });
 
-// U2. POST /users – tạo người dùng
 router.post("/", requirePermission("users:create"), async (req, res) => {
   if (!isPlainObject(req.body)) return badBody(res);
   const body = req.body;
 
-  // 1. Allow-list + kiểm tra định dạng
   const details = notAllowedFields(body, ["email", "fullName", "phone", "password", "roleIds"]);
   if (body.password === undefined || body.password === null || body.password === "")
     details.push(detail("password", "REQUIRED", "Mật khẩu không được để trống."));
@@ -73,7 +70,6 @@ router.post("/", requirePermission("users:create"), async (req, res) => {
   if (body.roleIds !== undefined && (!Array.isArray(body.roleIds) || !body.roleIds.every(isObjectId)))
     details.push(detail("roleIds", "INVALID_VALUE", "roleIds phải là mảng ObjectId hợp lệ."));
 
-  // Chạy validator của schema ngay để trả đủ lỗi các trường trong một lần
   const draft = new User({
     email: body.email,
     fullName: body.fullName,
@@ -83,7 +79,6 @@ router.post("/", requirePermission("users:create"), async (req, res) => {
   details.push(...validationDetails(draft.validateSync()));
   if (details.length) return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
 
-  // 2. Vai trò: có roleIds -> cần roles:assign, mọi role phải tồn tại, không vượt quyền người gọi (BR-02)
   let roles;
   const roleIds = [...new Set(body.roleIds || [])];
   if (roleIds.length) {
@@ -95,13 +90,11 @@ router.post("/", requirePermission("users:create"), async (req, res) => {
     if (missing.length)
       return fail(res, 403, "PRIVILEGE_ESCALATION", `Không thể gán vai trò có quyền bạn không có: ${missing.join(", ")}.`);
   } else {
-    roles = await Role.find({ code: "member" }); // mặc định
+    roles = await Role.find({ code: "member" });
   }
 
-  // 3. Email trùng (kể cả tài khoản đã xóa mềm – BR-01). Unique index là lưới an toàn.
   if (await User.exists({ email: draft.email })) return fail(res, 409, "EMAIL_ALREADY_EXISTS", "Email đã được sử dụng.");
 
-  // 4. Tạo
   draft.passwordHash = await bcrypt.hash(body.password, 10);
   draft.roles = roles.map((r) => r._id);
   await draft.save();
@@ -109,10 +102,8 @@ router.post("/", requirePermission("users:create"), async (req, res) => {
   res.status(201).location(`${req.baseUrl}/${draft._id}`).json(userView(draft));
 });
 
-// U3. GET /users/:userId
 router.get("/:userId", requirePermission("users:read"), loadUser, (req, res) => res.json(userView(req.target)));
 
-// U4. PATCH /users/:userId – cập nhật một phần, khóa/mở khóa
 router.patch("/:userId", requirePermission("users:update"), loadUser, async (req, res) => {
   if (!isPlainObject(req.body)) return badBody(res);
   const body = req.body;
@@ -123,7 +114,6 @@ router.patch("/:userId", requirePermission("users:update"), loadUser, async (req
     details.push(detail("status", "INVALID_VALUE", "status chỉ nhận active hoặc locked."));
   if (details.length) return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
 
-  // Chỉ gán những trường có trong body – trường không gửi giữ nguyên
   for (const k of ["fullName", "phone", "email", "status"]) if (k in body) user[k] = body[k];
   if (user.phone === "") user.phone = null;
   const err = user.validateSync();
@@ -131,7 +121,6 @@ router.patch("/:userId", requirePermission("users:update"), loadUser, async (req
 
   if (user.isModified("status") && user.status === "locked") {
     if (isSelf(req)) return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Bạn không thể tự khóa tài khoản của mình.");
-    // isLastSuperAdmin cần trạng thái trước khi đổi
     const before = { _id: user._id, roles: user.roles, status: "active" };
     if (await isLastSuperAdmin(before))
       return fail(res, 409, "LAST_SUPER_ADMIN", "Không thể khóa super-admin đang hoạt động cuối cùng.");
@@ -139,11 +128,10 @@ router.patch("/:userId", requirePermission("users:update"), loadUser, async (req
   if (user.isModified("email") && (await User.exists({ email: user.email, _id: { $ne: user._id } })))
     return fail(res, 409, "EMAIL_ALREADY_EXISTS", "Email đã được sử dụng.");
 
-  await user.save(); // save() chạy lại validator của schema
+  await user.save();
   res.json(userView(user));
 });
 
-// U5. DELETE /users/:userId – xóa mềm
 router.delete("/:userId", requirePermission("users:delete"), loadUser, async (req, res) => {
   if (isSelf(req)) return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Bạn không thể tự xóa tài khoản của mình.");
   if (await isLastSuperAdmin(req.target))
@@ -153,13 +141,11 @@ router.delete("/:userId", requirePermission("users:delete"), loadUser, async (re
   res.status(204).end();
 });
 
-// UR1. GET /users/:userId/roles
 router.get("/:userId/roles", requirePermission("users:read"), loadUser, (req, res) => {
   const data = req.target.roles.filter(Boolean).map(roleSummary);
   res.json({ data, meta: { totalItems: data.length } });
 });
 
-// Mở rộng: GET /users/:userId/permissions – quyền hiệu lực và nguồn gốc
 router.get("/:userId/permissions", requirePermission("users:read"), loadUser, (req, res) => {
   const map = new Map();
   for (const r of req.target.roles.filter(Boolean))
@@ -168,16 +154,14 @@ router.get("/:userId/permissions", requirePermission("users:read"), loadUser, (r
   res.json({ data, meta: { totalItems: data.length } });
 });
 
-// UR2. PUT /users/:userId/roles/:roleId – gán vai trò (idempotent)
 router.put("/:userId/roles/:roleId", requirePermission("roles:assign"), loadUser, loadRole, async (req, res) => {
   const missing = missingPermissions(req.role.permissions, req.permissions);
   if (missing.length)
     return fail(res, 403, "PRIVILEGE_ESCALATION", `Không thể gán vai trò '${req.role.code}' vì bạn không có quyền: ${missing.join(", ")}.`);
-  await User.updateOne({ _id: req.target._id }, { $addToSet: { roles: req.role._id } }); // không tạo bản trùng
+  await User.updateOne({ _id: req.target._id }, { $addToSet: { roles: req.role._id } });
   res.status(204).end();
 });
 
-// UR3. DELETE /users/:userId/roles/:roleId – gỡ vai trò (idempotent)
 router.delete("/:userId/roles/:roleId", requirePermission("roles:assign"), loadUser, loadRole, async (req, res) => {
   if (isSelf(req)) return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Bạn không thể tự gỡ vai trò của mình.");
   const missing = missingPermissions(req.role.permissions, req.permissions);

@@ -9,11 +9,9 @@ const router = express.Router();
 const ACCESS_TTL = Number(process.env.ACCESS_TOKEN_TTL || 3600);
 const PASSWORD_RE = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
-// ---- Mở rộng: giới hạn số lần đăng nhập sai (429) ----
-// Bộ nhớ trong tiến trình: đủ cho 1 instance; nhiều instance cần Redis.
 const MAX_FAILS = Number(process.env.LOGIN_MAX_FAILS || 5);
 const WINDOW_MS = Number(process.env.LOGIN_WINDOW_MS || 15 * 60 * 1000);
-const failedLogins = new Map(); // key: email|ip -> { count, first }
+const failedLogins = new Map();
 
 function tooManyAttempts(key) {
   const rec = failedLogins.get(key);
@@ -30,7 +28,6 @@ function recordFail(key) {
   else rec.count += 1;
 }
 
-// A1. POST /auth/tokens – Đăng nhập
 router.post("/auth/tokens", async (req, res) => {
   const body = isPlainObject(req.body) ? req.body : {};
   const { grantType, email, password } = body;
@@ -48,7 +45,6 @@ router.post("/auth/tokens", async (req, res) => {
     return fail(res, 429, "TOO_MANY_ATTEMPTS", `Đăng nhập sai quá nhiều lần. Thử lại sau ${retryAfter} giây.`);
   }
 
-  // Tài khoản deleted coi như không tồn tại (BR-08)
   const user = await User.findOne({ email: normalizedEmail, status: { $ne: "deleted" } }).select("+passwordHash");
   const ok = user && (await bcrypt.compare(password, user.passwordHash));
   if (!ok) {
@@ -57,13 +53,11 @@ router.post("/auth/tokens", async (req, res) => {
   }
   failedLogins.delete(key);
 
-  // Đúng thông tin nhưng tài khoản bị khóa (BR-08)
   if (user.status === "locked") return fail(res, 403, "ACCOUNT_LOCKED", "Tài khoản đã bị khóa. Liên hệ quản trị viên.");
 
   user.lastLoginAt = new Date();
   await user.save();
 
-  // Payload chỉ chứa sub – KHÔNG nhúng quyền vào token (BR-07)
   const accessToken = jwt.sign({ sub: String(user._id) }, process.env.JWT_SECRET, {
     expiresIn: ACCESS_TTL,
     algorithm: "HS256",
@@ -72,13 +66,11 @@ router.post("/auth/tokens", async (req, res) => {
   res.json({ tokenType: "Bearer", accessToken, expiresIn: ACCESS_TTL });
 });
 
-// M1. GET /me – Hồ sơ + quyền hiệu lực
 router.get("/me", authenticate, (req, res) => {
   res.set("Cache-Control", "no-store");
   res.json({ ...userView(req.user), permissions: [...req.permissions].sort() });
 });
 
-// Mở rộng: PATCH /me – tự sửa họ tên, số điện thoại (không đổi email/status/roles)
 router.patch("/me", authenticate, async (req, res) => {
   if (!isPlainObject(req.body)) return fail(res, 400, "VALIDATION_ERROR", "Body phải là một đối tượng JSON.");
   const details = notAllowedFields(req.body, ["fullName", "phone"]);
@@ -93,7 +85,6 @@ router.patch("/me", authenticate, async (req, res) => {
   res.json({ ...userView(user), permissions: [...req.permissions].sort() });
 });
 
-// Mở rộng: PUT /me/password – đổi mật khẩu của chính mình
 router.put("/me/password", authenticate, async (req, res) => {
   if (!isPlainObject(req.body)) return fail(res, 400, "VALIDATION_ERROR", "Body phải là một đối tượng JSON.");
   const { currentPassword, newPassword } = req.body;
@@ -105,7 +96,6 @@ router.put("/me/password", authenticate, async (req, res) => {
   if (details.length) return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
 
   const user = await User.findById(req.user._id).select("+passwordHash");
-  // Sai mật khẩu hiện tại -> 400 (không dùng 401 để Frontend không bị đăng xuất)
   if (!(await bcrypt.compare(currentPassword, user.passwordHash)))
     return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", [
       detail("currentPassword", "INVALID_VALUE", "Mật khẩu hiện tại không đúng."),
