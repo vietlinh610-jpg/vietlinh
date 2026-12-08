@@ -101,7 +101,7 @@ Giữ Backend đang chạy, rồi mở `frontend/index.html` qua một web serve
 
 Không mở file bằng cách nhấp đúp (`file://...`): trình duyệt sẽ chặn gọi API vì lỗi CORS.
 
-Frontend tự chọn Backend theo nơi đang chạy (hằng `API_BASE` ở đầu thẻ `<script type="text/babel">` trong `frontend/index.html`):
+Frontend tự chọn Backend theo nơi đang chạy (hằng `API_BASE` ở đầu file `frontend/app.js`):
 
 | Trang mở tại | Frontend gọi tới |
 |---|---|
@@ -150,7 +150,7 @@ Frontend tự chọn Backend theo nơi đang chạy (hằng `API_BASE` ở đầ
    - `CORS_ORIGINS=https://tranvietlinh.id.vn,http://127.0.0.1:5500,http://localhost:5500`
 
    Mỗi địa chỉ trong `CORS_ORIGINS` chỉ có giao thức và tên miền, không có đường dẫn hay dấu `/` ở cuối: ghi `https://tranvietlinh.id.vn`, không ghi `https://tranvietlinh.id.vn/rbac-app/`.
-4. **Frontend:** sửa `API_BASE` trong `frontend/index.html` thành URL Render, rồi push lên nhánh `main`. Thư mục `rbac-app/` nằm trong repo GitHub Pages có tên miền riêng `tranvietlinh.id.vn` (file `CNAME`), nên trang được phục vụ tại `https://tranvietlinh.id.vn/rbac-app/`.
+4. **Frontend:** sửa `API_BASE` trong `frontend/app.js` thành URL Render, rồi push lên nhánh `main`. Thư mục `rbac-app/` nằm trong repo GitHub Pages có tên miền riêng `tranvietlinh.id.vn` (file `CNAME`), nên trang được phục vụ tại `https://tranvietlinh.id.vn/rbac-app/`.
 
    Nếu tách dự án ra một repo riêng: vào **Settings → Pages → Source** chọn **GitHub Actions**. Workflow `.github/workflows/pages.yml` sẽ tự triển khai thư mục `frontend/`.
 
@@ -188,7 +188,10 @@ rbac-app/
 │   ├── middleware/         auth.js (authenticate, requirePermission), load.js (loadUser, loadRole)
 │   ├── routes/             auth.js, users.js, roles.js, permissions.js
 │   └── utils/              http.js (fail, phân trang, view), rbac.js (chống leo thang quyền, giữ super-admin cuối)
-├── frontend/index.html     Toàn bộ Frontend (React CDN)
+├── frontend/
+│   ├── index.html          Khung trang, nạp React/Axios từ CDN
+│   ├── style.css           Giao diện
+│   └── app.js              Mã React (JSX): gọi API, các trang và modal
 ├── postman/RBAC.postman_collection.json   T01–T24 kèm test tự động
 ├── render.yaml             Blueprint triển khai Backend lên Render
 └── .github/workflows/pages.yml            Triển khai Frontend lên GitHub Pages (khi là repo riêng)
